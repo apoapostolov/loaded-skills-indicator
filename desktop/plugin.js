@@ -346,8 +346,11 @@ const MD = {
     lineHeight: 1.5,
     whiteSpace: 'pre'
   },
-  ul: { margin: '0 0 10px', paddingLeft: 22 },
-  ol: { margin: '0 0 10px', paddingLeft: 22 },
+  ul: { margin: '0 0 10px', paddingLeft: 22, listStyleType: 'disc' },
+  ol: { margin: '0 0 10px', paddingLeft: 22, listStyleType: 'decimal' },
+  /** Desktop resets list-style, so markers are set both inline and via a
+   *  scoped ::marker rule that keeps them dim without dimming the text. */
+  markerCss: '.lsi-md ul{list-style-type:disc}.lsi-md ul ul{list-style-type:circle}.lsi-md ul ul ul{list-style-type:square}.lsi-md ul::marker,.lsi-md ol::marker{color:var(--ui-text-quaternary)}',
   li: { margin: '3px 0' },
   quote: { margin: '0 0 10px', borderLeft: '2px solid var(--ui-stroke-secondary)', paddingLeft: 12, opacity: 0.92 },
   hr: { border: 'none', borderTop: '1px solid var(--ui-stroke-secondary)', margin: '14px 0' },
@@ -728,17 +731,25 @@ function PreviewToolbar({ name, files, currentPath, onSelectFile, onClose, onIns
         style: { width: 25, height: 25, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0, border: '1px solid var(--ui-stroke-tertiary)', borderRadius: 6, background: 'transparent', color: 'var(--ui-accent)', cursor: 'pointer' },
         children: jsx(InsertCommandGlyph, {})
       }),
-      jsx('button', {
-        type: 'button',
-        onClick: onClose,
-        'aria-label': 'Close skill preview',
-        style: { width: 25, height: 25, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0, border: 'none', borderRadius: 6, background: 'transparent', color: 'var(--ui-text-quaternary)', cursor: 'pointer', fontSize: 15, lineHeight: 1 },
-        children: '×'
-      }),
-      jsx('span', {
-        key: 'note',
-        style: { marginLeft: 'auto', flex: '0 0 auto', fontSize: 10, color: 'var(--ui-text-quaternary)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' },
-        children: fileNote
+      jsxs('span', {
+        key: 'trailing',
+        style: { marginLeft: 'auto', flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', gap: 8 },
+        children: [
+          jsx('span', {
+            key: 'note',
+            style: { fontSize: 10, color: 'var(--ui-text-quaternary)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' },
+            children: fileNote
+          }),
+          jsx('button', {
+            key: 'close',
+            type: 'button',
+            onClick: onClose,
+            title: 'Close preview',
+            'aria-label': 'Close skill preview',
+            style: { width: 25, height: 25, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0, border: 'none', borderRadius: 6, background: 'transparent', color: 'var(--ui-text-quaternary)', cursor: 'pointer', fontSize: 15, lineHeight: 1 },
+            children: '×'
+          })
+        ]
       })
     ]
   })
@@ -849,8 +860,12 @@ function SkillPreview({ name, onClose, onInsert, onOpenAvailable }) {
       showFrontmatter && parsed.raw ? jsx('pre', { style: { ...MD.pre, padding: '10px 16px', borderBottom: '1px solid var(--ui-stroke-secondary)' }, children: parsed.raw }) : null,
       jsx('div', {
         key: 'md',
+        className: 'lsi-md',
         style: MD.root,
-        children: parsed.body.trim() ? renderMarkdown(parsed.body, onLink) : jsx('div', { style: { color: 'var(--ui-text-quaternary)' }, children: 'This file is empty.' })
+        children: [
+          jsx('style', { key: 'markers', children: MD.markerCss }),
+          parsed.body.trim() ? renderMarkdown(parsed.body, onLink) : jsx('div', { style: { color: 'var(--ui-text-quaternary)' }, children: 'This file is empty.' })
+        ]
       })
     ] })
   }
@@ -1234,41 +1249,44 @@ const VIEWS = [
   { id: 'all', label: 'available', hint: 'Every skill you can load' }
 ]
 
-const SWITCH_BRACKET = { color: 'var(--ui-text-quaternary)', fontSize: 11, opacity: 0.65 }
-
-/** `( loaded | available )` — two clickable words in brackets, so the switch
- *  reads as a toggle instead of two stray labels. */
+/** Segmented chip selector for the two views. */
 function ViewSwitch({ view }) {
-  const kids = [jsx('span', { key: 'open', style: SWITCH_BRACKET, children: '(' })]
-  VIEWS.forEach((v, i) => {
-    if (i > 0) kids.push(jsx('span', { key: 'sep-' + v.id, style: SWITCH_BRACKET, children: '|' }))
-    const active = v.id === view
-    kids.push(
-      jsx('button', {
+  return jsx('div', {
+    role: 'group',
+    'aria-label': 'Skills view',
+    style: {
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: 2,
+      padding: 2,
+      border: '1px solid var(--ui-stroke-secondary)',
+      borderRadius: 999,
+      background: 'var(--ui-bg-elevated)',
+      flex: '0 0 auto'
+    },
+    children: VIEWS.map(v => {
+      const active = v.id === view
+      return jsx('button', {
         key: v.id,
         type: 'button',
         onClick: () => $paneView.set(v.id),
         'aria-pressed': active,
         title: v.hint,
         style: {
-          border: 'none',
-          background: 'transparent',
-          borderRadius: 3,
+          border: active ? '1px solid var(--ui-stroke-secondary)' : '1px solid transparent',
+          background: active ? 'var(--ui-stroke-tertiary)' : 'transparent',
+          borderRadius: 999,
           cursor: 'pointer',
           fontSize: 11,
           lineHeight: 1.4,
-          padding: '0 2px',
-          color: active ? 'var(--ui-accent)' : 'var(--ui-text-quaternary)',
-          fontWeight: active ? 650 : 400,
-          textDecoration: active ? 'underline' : 'none',
-          textUnderlineOffset: 2
+          padding: '3px 11px',
+          color: active ? 'var(--ui-text-primary)' : 'var(--ui-text-quaternary)',
+          fontWeight: active ? 620 : 400
         },
         children: v.label
       })
-    )
+    })
   })
-  kids.push(jsx('span', { key: 'close', style: SWITCH_BRACKET, children: ')' }))
-  return jsx('div', { style: { display: 'inline-flex', alignItems: 'center', gap: 3 }, children: kids })
 }
 
 /** One row in "All skills": name, description, and whether it is already in
@@ -1492,26 +1510,29 @@ function SkillsBrowser({ compact }) {
       ? full + ' in context · ' + pruned + ' pruned'
       : available.length + ' available · ' + full + ' loaded'
 
-  const footNote =
+  const selectedHiddenByFilter = selected && q && !shownLoaded.some(s => s.name === selected) && !shownAvailable.some(s => s.name === selected)
+  const footNoteBase =
     view === 'loaded'
       ? loadedQuery.data && loadedQuery.data.degraded
         ? 'Backend off — display transcript'
         : 'click a skill to preview its SKILL.md'
       : 'click to preview · + or double-click to insert /name'
-
-  const selectedHiddenByFilter = selected && q && !shownLoaded.some(s => s.name === selected) && !shownAvailable.some(s => s.name === selected)
+  const footNote = selectedHiddenByFilter ? footNoteBase + ' · preview hidden by filter' : footNoteBase
 
   return jsxs('div', {
     ref: containerRef,
     style: { display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, gap: 8, padding: compact ? '10px 12px' : '14px 18px' },
     children: [
-      jsxs('div', { key: 'head', style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }, children: [
+      jsxs('div', { key: 'head', style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 28 }, children: [
         jsx(ViewSwitch, { key: 's', view }),
-        jsx(RefreshButton, { key: 'r' })
-      ] }),
-      jsxs('div', { key: 'count', style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 10.5, color: 'var(--ui-text-quaternary)', fontVariantNumeric: 'tabular-nums' }, children: [
-        jsx('span', { key: 'h', children: headCount }),
-        selectedHiddenByFilter ? jsx('span', { key: 'x', children: 'preview hidden by filter' }) : null
+        jsxs('div', {
+          key: 'r',
+          style: { display: 'inline-flex', alignItems: 'center', gap: 8, marginLeft: 'auto', fontSize: 10.5, color: 'var(--ui-text-quaternary)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' },
+          children: [
+            jsx('span', { key: 'c', children: headCount }),
+            jsx(RefreshButton, { key: 'b' })
+          ]
+        })
       ] }),
       jsx('input', {
         key: 'filter',

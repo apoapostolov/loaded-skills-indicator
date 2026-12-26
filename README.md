@@ -22,7 +22,9 @@ spends its width on the counts. Click it for the list:
 has an **Open pane →** link too, and the pane's footer links to the full-page
 view at `/loaded-skills`.
 
-The pane has two views behind a small toggle, `( loaded | available )`:
+The pane has two views behind a segmented chip selector, **loaded** and
+**available**, with the in-context / pruned counts right-aligned on the same
+row:
 
 | View | What it shows |
 |---|---|
@@ -48,14 +50,15 @@ follow the active profile.
 Above the preview is a dropdown with **`SKILL.md` first**, followed by every
 other `.md` file in that skill's core folder and subfolders, grouped by folder
 (e.g. `references/`, `templates/`). Choosing a file shows its full text below.
-Nested skills' `SKILL.md` files, hidden directories and symlinks escaping the
-skill folder are excluded.
+The toolbar ends with `N md files · KB` and the `×` close button at the far
+right. Nested skills' `SKILL.md` files, hidden directories and symlinks escaping
+the skill folder are excluded.
 
 The document is rendered as normalized, simple Markdown: headings, paragraphs,
-bold/italic/strikethrough, inline code, fenced code blocks, nested lists,
-blockquotes, tables, horizontal rules and links. It emits no raw HTML and
-truncates no rules. For `SKILL.md`, YAML frontmatter becomes a compact metadata
-strip with a toggle to inspect the raw YAML. Relative `.md` links inside the
+bold/italic/strikethrough, inline code, fenced code blocks, nested lists with
+dim bullet markers, blockquotes, tables, horizontal rules and links. It emits no
+raw HTML and truncates no rules. For `SKILL.md`, YAML frontmatter becomes a
+compact metadata strip with a toggle to inspect the raw YAML. Relative `.md` links inside the
 document navigate to that file within the same skill, `#heading` links scroll
 to the heading, external links use the OS browser, and **Copy** copies the raw
 Markdown. **Insert /name** puts `/name` in the composer without submitting.
