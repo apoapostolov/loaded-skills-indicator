@@ -611,6 +611,50 @@ function resolveDocLink(href, currentPath, paths) {
 
 /* ---------- skill document preview panel ---------- */
 
+function CopyGlyph() {
+  return jsx('svg', {
+    viewBox: '0 0 16 16',
+    width: 13,
+    height: 13,
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.4,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    'aria-hidden': 'true',
+    focusable: 'false',
+    style: { display: 'block' },
+    children: jsxs('g', {
+      children: [
+        jsx('rect', { x: 5.5, y: 5.5, width: 8, height: 8, rx: 1.5 }),
+        jsx('path', { d: 'M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5' })
+      ]
+    })
+  })
+}
+
+function InsertCommandGlyph() {
+  return jsx('svg', {
+    viewBox: '0 0 16 16',
+    width: 13,
+    height: 13,
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.4,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    'aria-hidden': 'true',
+    focusable: 'false',
+    style: { display: 'block' },
+    children: jsxs('g', {
+      children: [
+        jsx('path', { d: 'M6.5 3 3 13' }),
+        jsx('path', { d: 'M8.5 5h4.5M8.5 8h4.5M8.5 11h3' })
+      ]
+    })
+  })
+}
+
 function PreviewToolbar({ name, files, currentPath, onSelectFile, onClose, onInsert, doc }) {
   const groups = useMemo(() => {
     const map = new Map()
@@ -620,6 +664,8 @@ function PreviewToolbar({ name, files, currentPath, onSelectFile, onClose, onIns
     }
     return [...map.entries()]
   }, [files])
+  const sizeNote = doc ? (Math.max(1, Math.round(doc.bytes / 1024)) + ' KB' + (doc.truncated ? ' · truncated at 512 KB' : '')) : ''
+  const fileNote = files.length ? files.length + ' md files · ' + sizeNote : ''
   return jsxs('div', {
     style: {
       position: 'sticky',
@@ -644,8 +690,9 @@ function PreviewToolbar({ name, files, currentPath, onSelectFile, onClose, onIns
           height: 25,
           padding: '0 6px',
           fontSize: 11.5,
-          color: 'inherit',
-          background: 'var(--ui-bg-input)',
+          color: 'var(--ui-text-primary)',
+          background: 'var(--ui-bg-elevated)',
+          colorScheme: 'dark light',
           border: '1px solid var(--ui-stroke-secondary)',
           borderRadius: 6,
           outline: 'none'
@@ -653,7 +700,12 @@ function PreviewToolbar({ name, files, currentPath, onSelectFile, onClose, onIns
         children: groups.map(([section, items]) => jsx('optgroup', {
           key: section,
           label: section,
-          children: items.map(f => jsx('option', { key: f.path, value: f.path, children: f.label }))
+          children: items.map(f => jsx('option', {
+            key: f.path,
+            value: f.path,
+            style: { background: 'var(--ui-bg-elevated)', color: 'var(--ui-text-primary)' },
+            children: f.label
+          }))
         }))
       }),
       jsx('button', {
@@ -663,23 +715,30 @@ function PreviewToolbar({ name, files, currentPath, onSelectFile, onClose, onIns
             try { writeClipboard(doc.content) } catch (e) { /* clipboard unavailable */ }
           }
         },
+        title: 'Copy raw markdown',
         'aria-label': 'Copy raw markdown',
-        style: { border: '1px solid var(--ui-stroke-tertiary)', borderRadius: 6, background: 'transparent', color: 'inherit', cursor: 'pointer', fontSize: 10.5, padding: '3px 7px' },
-        children: 'Copy'
+        style: { width: 25, height: 25, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0, border: '1px solid var(--ui-stroke-tertiary)', borderRadius: 6, background: 'transparent', color: 'var(--ui-text-secondary)', cursor: 'pointer' },
+        children: jsx(CopyGlyph, {})
       }),
       jsx('button', {
         type: 'button',
         onClick: () => onInsert(name),
+        title: 'Insert /' + name,
         'aria-label': 'Insert /' + name,
-        style: { border: '1px solid var(--ui-stroke-tertiary)', borderRadius: 6, background: 'transparent', color: 'var(--ui-accent)', cursor: 'pointer', fontSize: 10.5, padding: '3px 7px' },
-        children: 'Insert /' + name
+        style: { width: 25, height: 25, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0, border: '1px solid var(--ui-stroke-tertiary)', borderRadius: 6, background: 'transparent', color: 'var(--ui-accent)', cursor: 'pointer' },
+        children: jsx(InsertCommandGlyph, {})
       }),
       jsx('button', {
         type: 'button',
         onClick: onClose,
         'aria-label': 'Close skill preview',
-        style: { border: 'none', borderRadius: 6, background: 'transparent', color: 'var(--ui-text-quaternary)', cursor: 'pointer', fontSize: 15, lineHeight: 1, padding: '2px 5px' },
+        style: { width: 25, height: 25, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0, border: 'none', borderRadius: 6, background: 'transparent', color: 'var(--ui-text-quaternary)', cursor: 'pointer', fontSize: 15, lineHeight: 1 },
         children: '×'
+      }),
+      jsx('span', {
+        key: 'note',
+        style: { marginLeft: 'auto', flex: '0 0 auto', fontSize: 10, color: 'var(--ui-text-quaternary)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' },
+        children: fileNote
       })
     ]
   })
@@ -736,7 +795,6 @@ function SkillPreview({ name, onClose, onInsert, onOpenAvailable }) {
   const doc = docQuery.data && docQuery.data.ok ? docQuery.data : null
   const parsed = useMemo(() => doc ? splitFrontmatter(doc.content) : { meta: {}, raw: '', body: '' }, [doc])
   const isMain = currentPath.toUpperCase() === 'SKILL.MD'
-  const sizeNote = doc ? (Math.max(1, Math.round(doc.bytes / 1024)) + ' KB' + (doc.truncated ? ' · truncated at 512 KB' : '')) : ''
 
   let body
   if (!rest) {
@@ -809,14 +867,6 @@ function SkillPreview({ name, onClose, onInsert, onOpenAvailable }) {
         onClose,
         onInsert,
         doc
-      }),
-      jsxs('div', {
-        key: 'sub',
-        style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '4px 12px', fontSize: 10, color: 'var(--ui-text-quaternary)', borderBottom: '1px solid var(--ui-stroke-tertiary)' },
-        children: [
-          jsx('span', { key: 'n', style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, children: name }),
-          jsx('span', { key: 's', style: { flex: '0 0 auto', fontVariantNumeric: 'tabular-nums' }, children: files.length ? files.length + ' md files · ' + sizeNote : '' })
-        ]
       }),
       jsx('div', {
         key: 'scroll',
@@ -947,20 +997,72 @@ function RefreshButton({ onDone }) {
 
 /* ---------- status bar chip ---------- */
 
+/** 10px dot pair — the same vocabulary the popover rows already use: filled
+ *  while the body is in context, stuck through once compression pruned it
+ *  (a struck ring, so a count beside it cannot read as a letter O). */
+function Glyph({ kind }) {
+  const full = kind === 'full'
+  return jsx('svg', {
+    viewBox: '0 0 10 10',
+    width: 10,
+    height: 10,
+    'aria-hidden': 'true',
+    focusable: 'false',
+    style: { display: 'block', flex: '0 0 auto' },
+    children: full
+      ? jsx('circle', { cx: 5, cy: 5, r: 3.4, fill: 'var(--ui-accent)' })
+      : jsxs('g', {
+          children: [
+            jsx('circle', { cx: 5, cy: 5, r: 3.1, fill: 'none', stroke: 'currentColor', strokeWidth: 1.1 }),
+            jsx('line', { x1: 2.9, y1: 2.9, x2: 7.1, y2: 7.1, stroke: 'currentColor', strokeWidth: 1.1, strokeLinecap: 'round' })
+          ]
+        })
+  })
+}
+
+/** Visually hidden, still announced: the chip keeps its words for a screen
+ *  reader even though the status bar only has room for the counts. */
+const SR_ONLY = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  margin: -1,
+  padding: 0,
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
+  border: 0
+}
+
+/** `● 6 ⊘ 2` — the numbers stay, the labels become glyphs. Each group carries
+ *  its words in a tooltip, and the pair carries them once for assistive tech. */
+function ChipCounts({ count, pruned }) {
+  const group = (kind, n, label) =>
+    jsxs('span', {
+      key: kind,
+      title: label,
+      style: { display: 'inline-flex', alignItems: 'center', gap: 5 },
+      children: [
+        jsx(Glyph, { key: 'g', kind }),
+        jsx('span', { key: 'n', style: { fontVariantNumeric: 'tabular-nums' }, children: String(n) })
+      ]
+    })
+  const kids = [group('full', count, count + (count === 1 ? ' skill loaded' : ' skills loaded'))]
+  if (pruned > 0) {
+    kids.push(group('pruned', pruned, pruned + (pruned === 1 ? ' skill pruned by compression' : ' skills pruned by compression')))
+  }
+  kids.push(jsx('span', { key: 'sr', style: SR_ONLY, children: count + ' loaded, ' + pruned + ' pruned' }))
+  return jsx('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 7 }, children: kids })
+}
+
 function ChipDetail() {
   const { data, isError, isLoading } = useSkills()
   if (!data) {
-    return jsx('span', { style: { opacity: 0.6 }, children: isLoading ? '…' : isError ? '?' : '0 loaded' })
+    if (isLoading) return jsx('span', { style: { opacity: 0.6 }, children: '…' })
+    if (isError) return jsx('span', { style: { opacity: 0.6 }, children: '?' })
+    return jsx(ChipCounts, { count: 0, pruned: 0 })
   }
-  const pruned = Array.isArray(data.pruned) ? data.pruned.length : 0
-  const kids = [
-    jsx('span', { key: 'n', style: { fontVariantNumeric: 'tabular-nums' }, children: String(data.count) }),
-    jsx('span', { key: 'l', children: ' loaded' })
-  ]
-  if (pruned > 0) {
-    kids.push(jsx('span', { key: 'p', style: { opacity: 0.7 }, children: ' · ' + pruned + ' pruned' }))
-  }
-  return jsxs('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 0 }, children: kids })
+  return jsx(ChipCounts, { count: data.count, pruned: Array.isArray(data.pruned) ? data.pruned.length : 0 })
 }
 
 function ChipIcon() {
@@ -980,6 +1082,18 @@ function ChipIcon() {
 }
 
 /* ---------- popover ---------- */
+
+/** Popover section header: the chip's glyph, then the label and count it
+ *  explains, so `● In context · 6` reads without a hover. */
+function GroupHeader({ kind, label, count, pad }) {
+  return jsxs('div', {
+    style: { display: 'flex', alignItems: 'center', gap: 5, padding: pad, fontSize: 10, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--ui-text-quaternary)' },
+    children: [
+      jsx(Glyph, { key: 'g', kind }),
+      jsx('span', { key: 't', style: { fontVariantNumeric: 'tabular-nums' }, children: label + ' · ' + count })
+    ]
+  })
+}
 
 function SkillsPanel({ onClose }) {
   const { data, isError, isLoading } = useSkills()
@@ -1002,7 +1116,7 @@ function SkillsPanel({ onClose }) {
   } else {
     if (full.length) {
       body.push(
-        jsx('div', { key: 'fh', style: { padding: '6px 12px 2px', fontSize: 10, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--ui-text-quaternary)' }, children: 'In context · ' + full.length })
+        jsx(GroupHeader, { key: 'fh', kind: 'full', label: 'In context', count: full.length, pad: '6px 12px 2px' })
       )
       full.forEach(s => body.push(jsx(SkillRow, {
         skill: s,
@@ -1016,7 +1130,7 @@ function SkillsPanel({ onClose }) {
     }
     if (pruned.length) {
       body.push(
-        jsx('div', { key: 'ph', style: { padding: '8px 12px 2px', fontSize: 10, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--ui-text-quaternary)' }, children: 'Pruned · ' + pruned.length })
+        jsx(GroupHeader, { key: 'ph', kind: 'pruned', label: 'Pruned', count: pruned.length, pad: '8px 12px 2px' })
       )
       pruned.forEach(s => body.push(jsx(SkillRow, {
         skill: s,
