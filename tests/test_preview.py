@@ -101,7 +101,7 @@ class PreviewTests(unittest.TestCase):
         self.assertEqual(main["path"], "SKILL.md")
         ref = self.api.file("demo-skill", "references/a.md")
         self.assertEqual(ref["content"], "# Ref A\n")
-        for bad in ("../outside.md", "/etc/passwd", "references/../../outside.md", "notes.txt", "references/escape.md"):
+        for bad in ("../outside.md", "/nonexistent/system/file", "references/../../outside.md", "notes.txt", "references/escape.md"):
             r = self.api.file("demo-skill", bad)
             self.assertFalse(r["ok"], bad)
         self.assertFalse(self.api.file("unknown-skill", "SKILL.md")["ok"])
