@@ -29,9 +29,38 @@ The pane has two views behind a small toggle, `( loaded | available )`:
 ![Docked pane, loaded view](media/pane-loaded.png) ![Docked pane, available view](media/pane-available.png)
 
 `⌘K` → **Skills: open all skills** opens the pane straight on the inventory.
-Clicking never submits: a click gives you `/name` in the input, and you decide
-whether to send it. If the composer is unavailable the command is copied to the
-clipboard instead.
+Clicking a skill selects it and opens a Markdown preview below it; `+` or
+double-click still puts `/name` in the composer without opening the preview.
+Clicking never submits.
+
+### Skill Markdown preview
+
+Click any skill row in the docked pane (loaded or available view), or the ↗
+button in the chip popover, to open its documentation beneath the list. The
+preview takes **75% of the browser area** by default; drag the divider between
+the list and preview to resize (25–85%), click `×` or press `Escape` to close.
+The selection, last-viewed file and split ratio persist across reloads and
+follow the active profile.
+
+Above the preview is a dropdown with **`SKILL.md` first**, followed by every
+other `.md` file in that skill's core folder and subfolders, grouped by folder
+(e.g. `references/`, `templates/`). Choosing a file shows its full text below.
+Nested skills' `SKILL.md` files, hidden directories and symlinks escaping the
+skill folder are excluded.
+
+The document is rendered as normalized, simple Markdown — headings, paragraphs,
+bold/italic/strikethrough, inline code, fenced code blocks, nested lists,
+blockquotes, tables, horizontal rules and links — with no raw HTML and no
+truncation of rules. For `SKILL.md`, YAML frontmatter becomes a compact metadata
+strip with a toggle to inspect the raw YAML. Relative `.md` links inside the
+document navigate to that file within the same skill, `#heading` links scroll
+to the heading, external links use the OS browser, and **Copy** copies the raw
+Markdown. **Insert /name** puts `/name` in the composer without submitting.
+Long files scroll inside the preview with the file dropdown pinned on top.
+
+If the backend is disabled for the active profile, the preview explains that
+rather than guessing; a transcript-only loaded skill with no matching files on
+disk offers a link to the available-skills view.
 
 ## Requirements
 
@@ -85,12 +114,17 @@ What this plugin touches, for anyone deciding whether to install it:
    `state.db` read-only (`mode=ro`) and reads the ACTIVE message rows of one
    session to decide which skills are still in context. No writes, no other
    tables.
-2. **Reads skill files.** The "available" view asks `GET /available`, which reads
-   `SKILL.md` frontmatter (name, description, category) under the profile and
-   bundled skills directories — nothing else on disk.
-3. **Types into your composer.** Clicking an available skill calls
-   `host.composer.insertText` with `/<skill> `; it never submits. If that surface
-   is missing the command is copied to the clipboard (`ctx.os.writeClipboard`).
+2. **Reads skill Markdown files.** The "available" view asks `GET /available`,
+   which reads `SKILL.md` frontmatter (name, description, category) under the
+   profile and bundled skills directories. The preview asks `GET /files` and
+   `GET /file` for the selected skill's `SKILL.md` and sibling/subfolder `.md`
+   files. Both are read-only and restricted to the skill's own folder; no other
+   files on disk are read.
+3. **Types into your composer.** Clicking `+`, double-clicking an available
+   skill, or pressing **Insert /name** in the preview calls
+   `host.composer.insertText` with `/<skill> `; it never submits. If that
+   surface is missing the command is copied to the clipboard
+   (`ctx.os.writeClipboard`).
 
 No network calls, no telemetry, no credentials, no subprocesses, no self-update
 machinery. The plugin never mutates a session, a skill or a config file.
@@ -147,7 +181,7 @@ transcript only"*.
 ```
 plugin.yaml, __init__.py       # agent half (inert register stub)
 desktop/plugin.js              # the UI: chip, popover, docked pane, page
-dashboard/plugin_api.py        # /skills, /available, /health  (FastAPI router)
+dashboard/plugin_api.py        # /skills, /available, /files, /file, /health (FastAPI router)
 dashboard/manifest.json        # {"api": "plugin_api.py", "tab": {"hidden": true}}
 tests/                         # unittest, no dependencies
 ```
@@ -155,7 +189,7 @@ tests/                         # unittest, no dependencies
 ## Development
 
 ```bash
-python3 -m unittest discover -s tests -t tests -v   # 18 tests, stdlib only
+python3 -m unittest discover -s tests -t tests -v   # 23 tests, stdlib only
 hermes plugins validate . --install-deps            # the catalog CI gate
 ```
 
